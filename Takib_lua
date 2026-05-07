@@ -1,0 +1,91 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+local autoShootEnabled = true
+local shootRange = 300
+local shootDelay = 0.1  -- Bawasan para mas mabilis
+
+local lastShot = 0
+
+local function getMurderer()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr \~= player and plr.Character then
+            local role = plr:FindFirstChild("Role") or plr:FindFirstChild("role")
+            if role and (role.Value == "Murderer" or role.Value == "murderer") then
+                return plr.Character
+            end
+        end
+    end
+    return nil
+end
+
+local function hasGun()
+    local char = player.Character
+    if not char then return false end
+    for _, tool in ipairs(char:GetChildren()) do
+        if tool:IsA("Tool") and (tool.Name:find("Gun") or tool.Name:find("gun")) then
+            return tool
+        end
+    end
+    return nil
+end
+
+local function autoShoot()
+    if tick() - lastShot < shootDelay then return end
+    
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local gun = hasGun()
+    if not gun or not root then return end
+    
+    local targetChar = getMurderer()
+    if not targetChar then return end
+    
+    local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+    if not targetRoot then return end
+    
+    local distance = (root.Position - targetRoot.Position).Magnitude
+    if distance > shootRange then return end
+    
+    -- Auto shoot logic (simulate activation)
+    local humanoid = char:FindFirstChild("Humanoid")
+    if humanoid then
+        pcall(function()
+            gun:Activate()
+        end)
+    end
+    
+    lastShot = tick()
+end
+
+-- Main loop
+RunService.Heartbeat:Connect(function()
+    if not autoShootEnabled then return end
+    pcall(autoShoot)
+end)
+
+-- Toggle gamit ang T key (pwede mong baguhin sa executor UI)
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.T then
+        autoShootEnabled = not autoShootEnabled
+        print("Auto Shoot:", autoShootEnabled and "ON" or "OFF")
+    end
+end)
+
+-- Network ownership para mas stable
+task.spawn(function()
+    while task.wait(2) do
+        pcall(function()
+            sethiddenproperty(player, "SimulationRadius", 1000)
+        end)
+    end
+end)
+
+print("MM2 Auto Shoot Script Loaded | Press T to Toggle")
